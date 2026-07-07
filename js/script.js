@@ -223,3 +223,164 @@ if (canvas && !prefersReducedMotion) {
   resize();
   step();
 }
+
+/* Ask Feroz chatbot (rule-based, fully client-side, no API key) */
+(function () {
+  const chatbot = document.getElementById('chatbot');
+  const toggle = document.getElementById('chatbotToggle');
+  const panel = document.getElementById('chatbotPanel');
+  const messagesEl = document.getElementById('chatbotMessages');
+  const chipsEl = document.getElementById('chatbotChips');
+  const form = document.getElementById('chatbotForm');
+  const input = document.getElementById('chatbotInput');
+
+  const knowledgeBase = [
+    {
+      keywords: ['hire', 'available', 'freelance', 'rate', 'price', 'budget', 'cost', 'job', 'opportunity', 'work with'],
+      response: "Feroz is open to full-time roles, consulting, and freelance AI/ML projects. Best way to start: email ferozabbasi1999@gmail.com or check his Fiverr profile (4.6★, 75 reviews)."
+    },
+    {
+      keywords: ['skill', 'expertise', 'tech', 'stack', 'tools', 'know', 'good at'],
+      response: "Core skills: LLMs, RAG, Agentic AI (CrewAI, LangGraph, AutoGen, LangChain), Computer Vision, NLP, and vector databases (Pinecone, Weaviate, Milvus, Qdrant) — plus Python, PyTorch, TensorFlow, FastAPI, AWS and Docker."
+    },
+    {
+      keywords: ['experience', 'work history', 'career', 'companies', 'worked at', 'job history'],
+      response: "Feroz is currently AI Engineer at Ficiali (2020–present), leading a 10+ engineer team. Earlier roles: Data Science Consultant at NOVA Wallet, Data Analyst at Techwisely, Software Developer at Universal Information System, plus 6+ years freelancing on Fiverr."
+    },
+    {
+      keywords: ['project', 'built', 'made', 'portfolio', 'work sample', 'case study'],
+      response: "Highlights include MAYASAN (voice-first AI agent), ICAST (AI interior design), a stock forecasting system, and 39+ delivered Fiverr projects spanning computer vision, RAG, and full-stack apps. Scroll to the Projects section to see them all."
+    },
+    {
+      keywords: ['education', 'degree', 'university', 'study', 'school'],
+      response: "Feroz holds a BS in Computer Science from FAST-NUCES, Karachi, focused on Computer Vision, Deep Learning, Data Science and AI."
+    },
+    {
+      keywords: ['contact', 'email', 'phone', 'reach', 'linkedin', 'github'],
+      response: "You can reach Feroz at ferozabbasi1999@gmail.com, +92 304 1346726, or on LinkedIn/GitHub (@ferozkhanabbasi). There's also a contact form at the bottom of this page."
+    },
+    {
+      keywords: ['fiverr', 'rating', 'review', 'reputation'],
+      response: "Feroz has a 4.6★ rating from 75 reviews on Fiverr, with 39 delivered projects across ML, computer vision, RAG and automation gigs."
+    },
+    {
+      keywords: ['location', 'based', 'where', 'country', 'city', 'timezone'],
+      response: "Feroz is based in Karachi, Pakistan, and works with clients globally across time zones."
+    },
+    {
+      keywords: ['rag', 'retrieval', 'vector'],
+      response: "Feroz builds production RAG pipelines using Pinecone, Weaviate, Milvus and Qdrant for real-time context retrieval and long-term agent memory — see the MAYASAN project for an example."
+    },
+    {
+      keywords: ['computer vision', 'cv', 'yolo', 'detection', 'segmentation', 'image'],
+      response: "Feroz has shipped object detection/segmentation systems (YOLOv5, Mask R-CNN), face recognition, and sports/fitness analytics — check ICAST, FaceQuest and Fome.ai in the projects list."
+    },
+    {
+      keywords: ['agent', 'agentic', 'crewai', 'langgraph', 'autogen', 'automation'],
+      response: "Feroz designs multi-agent systems with CrewAI, LangGraph and AutoGen, plus n8n automation and WhatsApp/API chatbot integrations for business workflows."
+    },
+    {
+      keywords: ['hello', 'hi', 'hey', 'yo'],
+      response: "Hey! I'm a small rule-based assistant trained on Feroz's resume. Ask me about his skills, experience, projects, or how to get in touch."
+    },
+    {
+      keywords: ['thanks', 'thank you', 'appreciate', 'cool', 'great', 'nice'],
+      response: "You're welcome! Feel free to reach out to Feroz directly at ferozabbasi1999@gmail.com if you'd like to talk further."
+    },
+    {
+      keywords: ['who are you', 'what are you', 'bot', 'robot', 'real'],
+      response: "I'm a lightweight, rule-based FAQ assistant built directly into this site — no external API, so nothing to leak or abuse. I just match your question against a small knowledge base about Feroz."
+    }
+  ];
+
+  const fallback = "I'm not sure about that one — but you can ask about Feroz's skills, experience, projects, education, or how to contact him. Or email him directly at ferozabbasi1999@gmail.com.";
+
+  const quickReplies = [
+    { label: 'Skills?', query: 'What are your skills?' },
+    { label: 'Experience?', query: 'Tell me about your experience' },
+    { label: 'Hire you?', query: 'Are you available for hire?' },
+    { label: 'Contact?', query: 'How can I contact you?' }
+  ];
+
+  function findResponse(text) {
+    const lower = text.toLowerCase();
+    let best = null;
+    let bestScore = 0;
+    knowledgeBase.forEach((entry) => {
+      const score = entry.keywords.reduce((acc, kw) => acc + (lower.includes(kw) ? 1 : 0), 0);
+      if (score > bestScore) {
+        bestScore = score;
+        best = entry;
+      }
+    });
+    return best ? best.response : fallback;
+  }
+
+  function addMessage(text, sender) {
+    const el = document.createElement('div');
+    el.className = 'msg ' + (sender === 'user' ? 'msg-user' : 'msg-bot');
+    el.textContent = text;
+    messagesEl.appendChild(el);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function showTyping() {
+    const el = document.createElement('div');
+    el.className = 'msg-typing';
+    el.id = 'typingIndicator';
+    el.innerHTML = '<span></span><span></span><span></span>';
+    messagesEl.appendChild(el);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  function hideTyping() {
+    const el = document.getElementById('typingIndicator');
+    if (el) el.remove();
+  }
+
+  function handleUserMessage(text) {
+    if (!text.trim()) return;
+    addMessage(text, 'user');
+    showTyping();
+    const delay = prefersReducedMotion ? 50 : 500 + Math.random() * 400;
+    setTimeout(() => {
+      hideTyping();
+      addMessage(findResponse(text), 'bot');
+    }, delay);
+  }
+
+  function renderChips() {
+    chipsEl.innerHTML = '';
+    quickReplies.forEach((qr) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = qr.label;
+      btn.addEventListener('click', () => handleUserMessage(qr.query));
+      chipsEl.appendChild(btn);
+    });
+  }
+
+  let initialized = false;
+  function initChat() {
+    if (initialized) return;
+    initialized = true;
+    addMessage("Hi, I'm Feroz's assistant. Ask me anything about his skills, experience, or projects!", 'bot');
+    renderChips();
+  }
+
+  toggle.addEventListener('click', () => {
+    const isOpen = chatbot.classList.toggle('is-open');
+    toggle.setAttribute('aria-expanded', isOpen);
+    if (isOpen) {
+      initChat();
+      input.focus();
+    }
+  });
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = input.value;
+    input.value = '';
+    handleUserMessage(text);
+  });
+})();
