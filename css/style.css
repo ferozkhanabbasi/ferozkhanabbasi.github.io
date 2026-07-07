@@ -153,6 +153,35 @@ a { color: inherit; text-decoration: none; }
   min-height: 90vh;
   display: flex;
   align-items: center;
+  overflow: hidden;
+}
+#neuralCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.hero .container { position: relative; z-index: 1; }
+
+.typewriter {
+  color: var(--accent-3);
+  font-weight: 700;
+}
+.tw-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: var(--accent-3);
+  margin-left: 3px;
+  vertical-align: text-bottom;
+  animation: tw-blink 0.9s steps(1) infinite;
+}
+@keyframes tw-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 .hero-grid {
   display: grid;
@@ -338,15 +367,45 @@ a { color: inherit; text-decoration: none; }
   gap: 24px;
 }
 .skill-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--surface-border);
   border-radius: var(--radius);
   padding: 28px;
+  overflow: hidden;
+  transition: border-color 0.25s ease, transform 0.25s ease;
 }
+.skill-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), rgba(124, 92, 255, 0.18), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.skill-card:hover {
+  border-color: var(--accent-2);
+  transform: translateY(-4px);
+}
+.skill-card:hover::before { opacity: 1; }
+.skill-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  background: var(--gradient);
+  color: #0a0b14;
+}
+.skill-icon svg { width: 24px; height: 24px; }
 .skill-card h3 {
   margin: 0 0 18px;
   font-size: 1.1rem;
   color: var(--accent-3);
+  position: relative;
 }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; }
 .chips span {
@@ -404,16 +463,30 @@ a { color: inherit; text-decoration: none; }
   gap: 24px;
 }
 .project-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--surface-border);
   border-radius: var(--radius);
   padding: 28px;
-  transition: transform 0.25s ease, border-color 0.25s ease;
+  transition: transform 0.2s ease, border-color 0.25s ease;
+  transform-style: preserve-3d;
+  will-change: transform;
+  overflow: hidden;
+}
+.project-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 77, 141, 0.16), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
 }
 .project-card:hover {
-  transform: translateY(-6px);
   border-color: var(--accent-2);
 }
+.project-card:hover::before { opacity: 1; }
+.project-card > * { position: relative; }
 .project-badge {
   display: inline-block;
   font-size: 0.72rem;
@@ -496,6 +569,11 @@ a { color: inherit; text-decoration: none; }
 .reveal.is-visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-ring, .avatar, .tw-cursor, .scroll-cue span { animation: none !important; }
+  html { scroll-behavior: auto; }
 }
 
 /* Responsive */
